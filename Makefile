@@ -2,8 +2,11 @@ IMAGE ?= aoc26-riscv
 PROGRAM ?= hello
 
 DAYS := 1 2 3 4 5 6 7 8 9 10 11 12
+day_dir = day$(if $(filter 10 11 12,$(1)),,0)$(1)
+DAY_DIRS := $(foreach day,$(DAYS),$(call day_dir,$(day)))
 SELECTORS := $(foreach day,$(DAYS),$(day).1 $(day).2)
-TASKS := all toolchain run shell clean
+TIME_PROGRAMS := $(foreach day,$(DAY_DIRS),build/$(day)/part1 build/$(day)/part2)
+TASKS := all toolchain run time shell clean
 RUN_PROGRAM := $(PROGRAM)
 
 # Make treats the second word in `make run 1.1` as a goal, not an argument.
@@ -18,7 +21,7 @@ ifneq ($(filter run,$(MAKECMDGOALS)),)
     endif
     day := $(basename $(selector))
     part := $(subst .,,$(suffix $(selector)))
-    RUN_PROGRAM := day$(if $(filter 10 11 12,$(day)),,0)$(day)/part$(part)
+    RUN_PROGRAM := $(call day_dir,$(day))/part$(part)
   endif
 endif
 
@@ -51,6 +54,9 @@ build/%: build/%.o Makefile
 
 run: build/$(RUN_PROGRAM)
 	@$(DOCKER_RUN) -i "$(IMAGE)" qemu-riscv64 "./$<"
+
+time: $(TIME_PROGRAMS)
+	@$(DOCKER_RUN) "$(IMAGE)" bash scripts/time.sh $(DAY_DIRS)
 
 shell:
 	@$(DOCKER_RUN) -it "$(IMAGE)" /bin/sh
