@@ -1,30 +1,57 @@
 #!/bin/bash
 set -euo pipefail
 export LC_ALL=C
-TIMEFORMAT=%3R
 
-# Keep program diagnostics on stderr; capture only Bash's timing output.
-exec 3>&2
-table=$(
-    printf '%s\n' '| Day | Input | Part 1 (s) | Part 2 (s) |' '| --- | --- | ---: | ---: |'
-    for day in "$@"; do
-        if [[ -f $day/input.txt ]]; then
-            input=$day/input.txt
-            printf '| %s | `%s`' "$day" "$input"
+runs=${RUNS:-}
+if [[ ! $runs =~ ^[1-9][0-9]{0,8}$ ]]; then
+    printf 'RUNS must be a positive integer with at most nine digits.\n' >&2
+    exit 2
+fi
+if [[ ! -x /usr/bin/time ]]; then
+    printf 'GNU time is missing from the toolchain image. Run make toolchain and try again.\n' >&2
+    exit 1
+fi
+if (( $# == 0 )); then
+    printf 'No days selected for benchmarking.\n' >&2
+    exit 2
+fi
+
+rss_file=$(mktemp)
+trap 'rm -f -- "$rss_file" ${updated:+"$updated"}' EXIT
+
+measure() {
+    local program=$1 input=$2 i started finished rss status
+    for ((i = 1; i <= runs; i++)); do
+        # Bash 5 exposes wall-clock seconds with six fractional digits.
+        started=${EPOCHREALTIME/./}
+        if timeout -k 1s 30s /usr/bin/time -f %M -o "$rss_file" \
+            qemu-riscv64 "./build/$program" < "$input" >/dev/null; then
+            finished=${EPOCHREALTIME/./}
         else
-            input=/dev/null
-            printf '| %s | None' "$day"
+            status=$?
+            printf 'Benchmark failed for %s, run %s/%s (exit %s).\n' "$program" "$i" "$runs" "$status" >&2
+            return "$status"
         fi
+        if ! read -r rss < "$rss_file" || [[ ! $rss =~ ^[0-9]+$ ]] || (( finished < started )); then
+            printf 'Invalid timing or RSS for %s, run %s/%s.\n' "$program" "$i" "$runs" >&2
+            return 1
+        fi
+        printf '%s %s\n' "$((finished - started))" "$rss"
+    done
+}
 
+table=$(
+    printf 'Runs: %s\n\n' "$runs"
+    printf '%s\n' \
+        '| Day | P1 avg (µs) | P1 stdev (µs) | P1 peak RSS (KB) | P2 avg (µs) | P2 stdev (µs) | P2 peak RSS (KB) |' \
+        '| ---: | ---: | ---: | ---: | ---: | ---: | ---: |'
+    for day in "$@"; do
+        input=$day/input.txt
+        [[ -f $input ]] || input=/dev/null
+        printf '| %s' "$day"
         for part in 1 2; do
-            program=$day/part$part
-            if elapsed=$({ time timeout -k 1s 30s qemu-riscv64 "./build/$program" >/dev/null 2>&3; } 2>&1 < "$input"); then
-                printf ' | %s' "$elapsed"
-            else
-                status=$?
-                printf 'Benchmark failed for %s (exit %s).\n' "$program" "$status" >&2
-                exit "$status"
-            fi
+            summary=$(measure "$day/part$part" "$input" | awk -f scripts/time-stats.awk) || exit $?
+            printf ' | %s' "$summary"
         done
         printf ' |\n'
     done
@@ -32,7 +59,6 @@ table=$(
 
 # Write beside README.md so the completed file can replace it atomically.
 updated=$(mktemp README.md.XXXXXX)
-trap 'rm -f -- "$updated"' EXIT
 if ! awk -v table="$table" '
     $0 == "<!-- timings:start -->" {
         if (seen++) exit 1

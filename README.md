@@ -27,26 +27,30 @@ Use `-s` to keep build commands out of stdout. Plain `make run` still runs `hell
 
 ## Execution times
 
-Run `make time` to build both parts for all 12 days, run them sequentially, and refresh the table below. Each part gets its day's `input.txt`, or empty stdin if there is no input file. Days 2–12 are currently starter programs.
+Run `make time` to build both parts for all 12 days, measure each part 100 times sequentially, and refresh the table below. Use `make time RUNS=10` for a shorter run. If you built the toolchain before GNU `time` was added, run `make toolchain` once to refresh the image.
 
-Each cell is one wall-clock measurement in seconds, including QEMU launch and the timeout wrapper but excluding builds and Docker startup. A failed run or a 30-second timeout leaves the previous table intact.
+As in [the 2025 benchmark](https://github.com/Vetleh/AdventCalendar2025#timings), the table reports the mean and sample standard deviation of wall-clock time in microseconds, and the highest peak RSS across runs (in 1024-byte units). Here, wall-clock time includes QEMU launch and the timing/timeout wrappers, but excludes builds and Docker startup. RSS is for the QEMU process, not the guest alone, so these numbers aren't directly comparable with the native 2025 runs.
+
+Each run reads its day's `input.txt`, or uses empty stdin if there's no input file. Days 2–12 are starter programs, not puzzle solutions. A failed run or a 30-second timeout leaves the previous table intact.
 
 <!-- timings:start -->
 
-| Day | Input | Part 1 (s) | Part 2 (s) |
-| --- | --- | ---: | ---: |
-| day01 | `day01/input.txt` | 0.010 | 0.007 |
-| day02 | None | 0.005 | 0.004 |
-| day03 | None | 0.004 | 0.008 |
-| day04 | None | 0.004 | 0.003 |
-| day05 | None | 0.003 | 0.004 |
-| day06 | None | 0.009 | 0.003 |
-| day07 | None | 0.003 | 0.003 |
-| day08 | None | 0.003 | 0.004 |
-| day09 | None | 0.005 | 0.004 |
-| day10 | None | 0.003 | 0.003 |
-| day11 | None | 0.003 | 0.003 |
-| day12 | None | 0.003 | 0.003 |
+Runs: 100
+
+| Day | P1 avg (µs) | P1 stdev (µs) | P1 peak RSS (KB) | P2 avg (µs) | P2 stdev (µs) | P2 peak RSS (KB) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| day01 | 6049.47 | 851.12 | 13564 | 6130.36 | 524.68 | 13576 |
+| day02 | 3602.19 | 556.93 | 13564 | 3548.81 | 671.56 | 13436 |
+| day03 | 3377.67 | 459.62 | 13436 | 3377.95 | 373.57 | 13436 |
+| day04 | 3324.92 | 309.95 | 13572 | 3285.62 | 322.40 | 13436 |
+| day05 | 3285.49 | 269.87 | 13436 | 3348.27 | 263.84 | 13436 |
+| day06 | 3784.27 | 1273.58 | 13572 | 3793.34 | 2329.73 | 13572 |
+| day07 | 3584.89 | 1780.77 | 13436 | 3559.23 | 1933.39 | 13560 |
+| day08 | 3209.01 | 259.77 | 13436 | 3232.56 | 307.38 | 13436 |
+| day09 | 3312.29 | 442.57 | 13436 | 3419.42 | 540.93 | 13436 |
+| day10 | 3272.54 | 276.42 | 13436 | 3649.55 | 2371.92 | 13436 |
+| day11 | 3235.97 | 284.25 | 13436 | 3287.75 | 325.44 | 13436 |
+| day12 | 3288.45 | 279.10 | 13436 | 3235.92 | 261.53 | 13436 |
 
 <!-- timings:end -->
 

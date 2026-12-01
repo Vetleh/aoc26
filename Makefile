@@ -1,5 +1,7 @@
 IMAGE ?= aoc26-riscv
 PROGRAM ?= hello
+RUNS ?= 100
+export RUNS
 
 DAYS := 1 2 3 4 5 6 7 8 9 10 11 12
 day_dir = day$(if $(filter 10 11 12,$(1)),,0)$(1)
@@ -56,7 +58,7 @@ run: build/$(RUN_PROGRAM)
 	@$(DOCKER_RUN) -i "$(IMAGE)" qemu-riscv64 "./$<"
 
 time: $(TIME_PROGRAMS)
-	@$(DOCKER_RUN) "$(IMAGE)" bash scripts/time.sh $(DAY_DIRS)
+	@$(DOCKER_RUN) --env RUNS "$(IMAGE)" bash scripts/time.sh $(DAY_DIRS)
 
 shell:
 	@$(DOCKER_RUN) -it "$(IMAGE)" /bin/sh
