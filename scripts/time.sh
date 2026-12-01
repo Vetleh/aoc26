@@ -50,7 +50,15 @@ table=$(
         [[ -f $input ]] || input=/dev/null
         printf '| %s' "$day"
         for part in 1 2; do
-            summary=$(measure "$day/part$part" "$input" | awk -f scripts/time-stats.awk) || exit $?
+            program=$day/part$part
+            if grep -Fxq '# BENCHMARK: skip' "$program.s"; then
+                printf ' | — | — | —'
+                continue
+            else
+                status=$?
+                if (( status != 1 )); then exit "$status"; fi
+            fi
+            summary=$(measure "$program" "$input" | awk -f scripts/time-stats.awk) || exit $?
             printf ' | %s' "$summary"
         done
         printf ' |\n'
