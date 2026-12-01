@@ -13,15 +13,19 @@ _start:
 multiply_top_three:
     addi sp, sp, -16
     sd ra, 8(sp)      
+    
     call take_max
     sd a0, 0(sp)    
+    
     call take_max
     ld t0, 0(sp)
     mul a0, a0, t0
-    sd a0, 0(sp)     
+    sd a0, 0(sp)  
+
     call take_max
     ld t0, 0(sp)
     mul a0, a0, t0
+
     ld ra, 8(sp)
     addi sp, sp, 16
     ret
