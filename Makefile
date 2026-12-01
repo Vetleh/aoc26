@@ -1,0 +1,59 @@
+IMAGE ?= aoc26-riscv
+PROGRAM ?= hello
+
+DAYS := 1 2 3 4 5 6 7 8 9 10 11 12
+SELECTORS := $(foreach day,$(DAYS),$(day).1 $(day).2)
+TASKS := all toolchain run shell clean
+RUN_PROGRAM := $(PROGRAM)
+
+# Make treats the second word in `make run 1.1` as a goal, not an argument.
+ifneq ($(filter run,$(MAKECMDGOALS)),)
+  selector := $(filter-out $(TASKS),$(MAKECMDGOALS))
+  ifneq ($(selector),)
+    ifneq ($(words $(selector)),1)
+      $(error Select one puzzle at a time, e.g. make run 1.1)
+    endif
+    ifeq ($(filter $(SELECTORS),$(selector)),)
+      $(error Unknown puzzle '$(selector)'; use DAY.PART with days 1-12 and parts 1-2)
+    endif
+    day := $(basename $(selector))
+    part := $(subst .,,$(suffix $(selector)))
+    RUN_PROGRAM := day$(if $(filter 10 11 12,$(day)),,0)$(day)/part$(part)
+  endif
+endif
+
+DOCKER_RUN = docker run --rm --pull=never --network=none \
+	--user "$$(id -u):$$(id -g)" \
+	--mount "type=bind,source=$(CURDIR),target=/work" --workdir /work
+
+.PHONY: $(TASKS) $(selector)
+.DELETE_ON_ERROR:
+.SECONDARY:
+
+all: build/$(PROGRAM)
+
+ifneq ($(selector),)
+$(selector): run
+	@:
+endif
+
+toolchain:
+	docker build --tag "$(IMAGE)" - < Dockerfile
+
+build/day01/part1.o build/day01/part2.o: day01/common.inc
+
+build/%.o: %.s Makefile
+	mkdir -p "$(@D)"
+	$(DOCKER_RUN) "$(IMAGE)" riscv64-linux-gnu-as -march=rv64gc -mabi=lp64d -o "$@" "$<"
+
+build/%: build/%.o Makefile
+	$(DOCKER_RUN) "$(IMAGE)" riscv64-linux-gnu-ld -static -o "$@" "$<"
+
+run: build/$(RUN_PROGRAM)
+	@$(DOCKER_RUN) -i "$(IMAGE)" qemu-riscv64 "./$<"
+
+shell:
+	@$(DOCKER_RUN) -it "$(IMAGE)" /bin/sh
+
+clean:
+	rm -rf build

@@ -1,0 +1,7 @@
+[default_config]
+assembler = "gas"
+instruction_set = "riscv"
+
+[default_config.opts]
+# The real GNU RISC-V assembler runs in Docker; don't lint with macOS clang.
+diagnostics = false
