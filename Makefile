@@ -47,6 +47,12 @@ toolchain:
 
 build/day01/part1.o build/day01/part2.o: day01/common.inc
 
+build/day02/part1: $(wildcard day02/part1/*.go)
+build/day02/part2: $(wildcard day02/part2/*.go)
+build/day02/part1 build/day02/part2: build/day02/%: day02/%/main.go day02/% day02/go.mod Makefile
+	mkdir -p "$(@D)"
+	$(DOCKER_RUN) --env CGO_ENABLED=0 --env GOCACHE=/work/build/go-cache "$(IMAGE)" go -C day02 build -o "/work/$@" "./$*"
+
 build/%.o: %.s Makefile
 	mkdir -p "$(@D)"
 	$(DOCKER_RUN) "$(IMAGE)" riscv64-linux-gnu-as -march=rv64gc -mabi=lp64d -o "$@" "$<"
@@ -55,7 +61,7 @@ build/%: build/%.o Makefile
 	$(DOCKER_RUN) "$(IMAGE)" riscv64-linux-gnu-ld -static -o "$@" "$<"
 
 run: build/$(RUN_PROGRAM)
-	@$(DOCKER_RUN) -i "$(IMAGE)" qemu-riscv64 "./$<"
+	@$(DOCKER_RUN) -i "$(IMAGE)" bash scripts/puzzle.sh "$(RUN_PROGRAM)"
 
 time: $(TIME_PROGRAMS)
 	@$(DOCKER_RUN) --env RUNS "$(IMAGE)" bash scripts/time.sh $(DAY_DIRS)

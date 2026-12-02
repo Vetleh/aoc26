@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 export LC_ALL=C
+source scripts/puzzle.sh
 
 runs=${RUNS:-}
 if [[ ! $runs =~ ^[1-9][0-9]{0,8}$ ]]; then
@@ -21,11 +22,12 @@ trap 'rm -f -- "$rss_file" ${updated:+"$updated"}' EXIT
 
 measure() {
     local program=$1 input=$2 i started finished rss status
+    shift 2
     for ((i = 1; i <= runs; i++)); do
         # Bash 5 exposes wall-clock seconds with six fractional digits.
         started=${EPOCHREALTIME/./}
         if timeout -k 1s 30s /usr/bin/time -f %M -o "$rss_file" \
-            qemu-riscv64 "./build/$program" < "$input" >/dev/null; then
+            "$@" < "$input" >/dev/null; then
             finished=${EPOCHREALTIME/./}
         else
             status=$?
@@ -51,14 +53,15 @@ table=$(
         printf '| %s' "$day"
         for part in 1 2; do
             program=$day/part$part
-            if grep -Fxq '# BENCHMARK: skip' "$program.s"; then
+            select_puzzle "$program"
+            if grep -Exq '(#|//) BENCHMARK: skip' "$puzzle_source"; then
                 printf ' | — | — | —'
                 continue
             else
                 status=$?
                 if (( status != 1 )); then exit "$status"; fi
             fi
-            summary=$(measure "$program" "$input" | awk -f scripts/time-stats.awk) || exit $?
+            summary=$(measure "$program" "$input" "${puzzle_command[@]}" | awk -f scripts/time-stats.awk) || exit $?
             printf ' | %s' "$summary"
         done
         printf ' |\n'
