@@ -36,29 +36,9 @@ read_counts:
 .Lread_done:
     ret
 
-# Build the decimal text backward from the final newline
-print_number:
-    addi sp, sp, -16
-    addi a1, sp, 15
-    li t0, 10
-    sb t0, 0(a1)
-.Ldigits:
-    remu t1, a0, t0
-    divu a0, a0, t0
-    addi t1, t1, 48        # digit to ASCII
-    addi a1, a1, -1
-    sb t1, 0(a1)
-    bnez a0, .Ldigits
-
-    addi a2, sp, 16
-    sub a2, a2, a1         # length = end - start
-    li a0, 1
-    li a7, 64              # write
-    ecall
-    addi sp, sp, 16
-    ret
-
-exit_success:
-    li a0, 0
+# Exit with status 0 if a0 equals a1, otherwise 1
+assert_answer:
+    xor a0, a0, a1
+    snez a0, a0
     li a7, 93              # exit
     ecall

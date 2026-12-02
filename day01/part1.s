@@ -5,8 +5,8 @@
 _start:
     call read_counts
     call multiply_top_three
-    call print_number
-    call exit_success
+    li a1, 228101132       # expected answer for day01/input.txt
+    j assert_answer
 
 # Return the product of the three most frequent numbers in a0.
 multiply_top_three:

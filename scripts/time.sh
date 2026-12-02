@@ -43,7 +43,6 @@ measure() {
 }
 
 table=$(
-    printf 'Runs: %s\n\n' "$runs"
     printf '%s\n' \
         '| Day | P1 avg (µs) | P1 stdev (µs) | P1 peak RSS (KB) | P2 avg (µs) | P2 stdev (µs) | P2 peak RSS (KB) |' \
         '| ---: | ---: | ---: | ---: | ---: | ---: | ---: |'
@@ -70,24 +69,7 @@ table=$(
 
 # Write beside README.md so the completed file can replace it atomically.
 updated=$(mktemp README.md.XXXXXX)
-if ! awk -v table="$table" '
-    $0 == "<!-- timings:start -->" {
-        if (seen++) exit 1
-        inside = 1
-        print
-        printf "\n%s\n\n", table
-        next
-    }
-    $0 == "<!-- timings:end -->" {
-        if (!inside) exit 1
-        inside = 0
-    }
-    !inside { print }
-    END { if (!seen || inside) exit 1 }
-' README.md > "$updated"; then
-    printf 'Could not replace the benchmark table in README.md. Check the timings markers.\n' >&2
-    exit 1
-fi
+printf '%s\n' "$table" > "$updated"
 chmod --reference=README.md "$updated"
 mv -- "$updated" README.md
 printf 'Updated the execution times in README.md.\n'

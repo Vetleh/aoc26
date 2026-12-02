@@ -5,8 +5,8 @@
 _start:
     call read_counts
     call multiply_bottom_three
-    call print_number
-    call exit_success
+    li a1, 82294380        # expected answer for day01/input.txt
+    j assert_answer
 
 # Return the product of the three least frequent numbers in a0.
 multiply_bottom_three:
