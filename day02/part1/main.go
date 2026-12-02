@@ -35,15 +35,11 @@ var colorByCode = map[string]Color{
 			color, _ := colorByCode[string(data)]
 			colorNumber := int(color)
 			if(curr >= colorNumber){
-				fmt.Printf("cn: %d\n", colorNumber)	
-				fmt.Printf("curr: %d\n", curr)
 				laps++;
 			}
 			curr = colorNumber
 
   	} else {
-    		fmt.Printf("Laps: %d\n", laps)	
-				fmt.Printf("Curr: %d\n", curr)
 				fmt.Printf("Distance: %d\n", laps * 6 + curr)
 				curr = 0
 				laps = 0
