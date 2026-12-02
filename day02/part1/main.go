@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"fmt"
 	"io"
 	"os"
 
@@ -21,11 +20,9 @@ func main() {
 				laps++
 			}
 			curr = colorNumber
-
-		} else {
-			fmt.Printf("Distance: %d\n", laps*6+curr)
-			curr = 0
-			laps = 0
 		}
+	}
+	if(laps * 6 + curr != 3914){
+		panic("Feil svar")
 	}
 }
