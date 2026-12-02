@@ -11,7 +11,7 @@ const (
 	v color = 5
 )
 
-var byCode = map[byte]color{
+var colorCode = map[byte]color{
 	'r': r,
 	'o': o,
 	'y': y,
@@ -21,5 +21,5 @@ var byCode = map[byte]color{
 }
 
 func Number(code byte) int {
-	return int(byCode[code])
+	return int(colorCode[code])
 }
