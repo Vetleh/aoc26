@@ -1,4 +1,3 @@
-// BENCHMARK: skip
 package main
 
 import (
