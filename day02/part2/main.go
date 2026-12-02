@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"fmt"
 	"io"
 	"os"
 
@@ -11,21 +10,17 @@ import (
 
 func main() {
 	fileData, _ := io.ReadAll(os.Stdin)
-	length := 0
 	lowest := 0
-	breakLine := "\n"
+	
 	for _, data := range fileData {
-		if !bytes.Equal([]byte{data}, []byte(breakLine)) {
-			length++
-
+		if !bytes.Equal([]byte{data}, []byte("\n")) {
 			colorNumber := colors.Number(data)
-			if colorNumber != 0 && lowest == 0 {
-				lowest = colorNumber
-			} else if colorNumber != 0 && colorNumber < lowest {
-				lowest = colorNumber
-			}
-		} else {
-			fmt.Printf("Distance: %d\n", (length-1)*6+lowest)
-		}
+
+		if colorNumber != 0 && (lowest == 0 || colorNumber < lowest) {
+    	lowest = colorNumber
+}		}
+	}
+	if((len(fileData) - 2) * 6 + lowest != 6451){
+		panic("Feil svar")
 	}
 }
