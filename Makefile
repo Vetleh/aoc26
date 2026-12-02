@@ -11,7 +11,8 @@ DAY_DIRS := $(foreach day,$(DAYS),$(call day_dir,$(day)))
 SELECTORS := $(foreach day,$(DAYS),$(day).1 $(day).2)
 TIME_PROGRAMS := $(foreach day,$(DAY_DIRS),build/$(day)/part1 build/$(day)/part2)
 ASM_SOURCES := $(foreach dir,$(DAY_DIRS),$(wildcard $(dir)/*.s $(dir)/*.inc))
-GO_FORMAT_DIRS := day02/part1 day02/part2
+DAY02_SHARED_DIR := day02/internal/colors
+GO_FORMAT_DIRS := day02/part1 day02/part2 $(DAY02_SHARED_DIR)
 TASKS := all toolchain run time shell clean format format-check
 RUN_PROGRAM := $(PROGRAM)
 
@@ -53,6 +54,7 @@ build/day01/part1.o build/day01/part2.o: day01/common.inc
 
 build/day02/part1: $(wildcard day02/part1/*.go)
 build/day02/part2: $(wildcard day02/part2/*.go)
+build/day02/part1 build/day02/part2: $(DAY02_SHARED_DIR) $(wildcard $(DAY02_SHARED_DIR)/*.go)
 build/day02/part1 build/day02/part2: build/day02/%: day02/%/main.go day02/% day02/go.mod Makefile
 	mkdir -p "$(@D)"
 	$(DOCKER_RUN) --env CGO_ENABLED=0 --env GOCACHE=/work/build/go-cache "$(IMAGE)" go -C day02 build -o "/work/$@" "./$*"

@@ -5,36 +5,18 @@ import (
 	"fmt"
 	"io"
 	"os"
-)
 
-type Color int
+	"aoc26/day02/internal/colors"
+)
 
 func main() {
 	fileData, _ := io.ReadAll(os.Stdin)
-	const (
-		r Color = 0
-		o Color = 1
-		y Color = 2
-		g Color = 3
-		b Color = 4
-		v Color = 5
-	)
-
-	var colorByCode = map[string]Color{
-		"r": r,
-		"o": o,
-		"y": y,
-		"g": g,
-		"b": b,
-		"v": v,
-	}
 	breakLine := "\n"
 	curr := 0
 	laps := 0
 	for _, data := range fileData {
 		if !bytes.Equal([]byte{data}, []byte(breakLine)) {
-			color, _ := colorByCode[string(data)]
-			colorNumber := int(color)
+			colorNumber := colors.Number(data)
 			if curr >= colorNumber {
 				laps++
 			}
