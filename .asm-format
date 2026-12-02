@@ -1,0 +1,9 @@
+Dialect: gas-riscv
+IndentWidth: 4
+OperandColumn: 0
+AlignConsecutiveMnemonics: None
+AlignConsecutiveOperands: None
+AlignArrayOfOperands: None
+CommentColumn: 27
+AlignTrailingComments: None
+IndentComments: false

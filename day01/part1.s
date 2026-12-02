@@ -12,15 +12,15 @@ _start:
 # Return the product of the three most frequent numbers in a0.
 multiply_top_three:
     addi sp, sp, -16
-    sd ra, 8(sp)      
-    
+    sd ra, 8(sp)
+
     call take_max
-    sd a0, 0(sp)    
-    
+    sd a0, 0(sp)
+
     call take_max
     ld t0, 0(sp)
     mul a0, a0, t0
-    sd a0, 0(sp)  
+    sd a0, 0(sp)
 
     call take_max
     ld t0, 0(sp)
@@ -41,7 +41,7 @@ take_max:
     la t0, array
     li t1, 0
     li t2, 1000
-    li t3, 0 
+    li t3, 0
 
 .Lmax_loop:
     lw t5, 0(t0)

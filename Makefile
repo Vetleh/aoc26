@@ -1,6 +1,8 @@
 IMAGE ?= aoc26-riscv
 PROGRAM ?= hello
 RUNS ?= 100
+GOFMT ?= gofmt
+ASM_FORMAT ?= asm-format
 export RUNS
 
 DAYS := 1 2 3 4 5 6 7 8 9 10 11 12
@@ -8,7 +10,9 @@ day_dir = day$(if $(filter 10 11 12,$(1)),,0)$(1)
 DAY_DIRS := $(foreach day,$(DAYS),$(call day_dir,$(day)))
 SELECTORS := $(foreach day,$(DAYS),$(day).1 $(day).2)
 TIME_PROGRAMS := $(foreach day,$(DAY_DIRS),build/$(day)/part1 build/$(day)/part2)
-TASKS := all toolchain run time shell clean
+ASM_SOURCES := $(foreach dir,$(DAY_DIRS),$(wildcard $(dir)/*.s $(dir)/*.inc))
+GO_FORMAT_DIRS := day02/part1 day02/part2
+TASKS := all toolchain run time shell clean format format-check
 RUN_PROGRAM := $(PROGRAM)
 
 # Make treats the second word in `make run 1.1` as a goal, not an argument.
@@ -65,6 +69,17 @@ run: build/$(RUN_PROGRAM)
 
 time: $(TIME_PROGRAMS)
 	@$(DOCKER_RUN) --env RUNS "$(IMAGE)" bash scripts/time.sh $(DAY_DIRS)
+
+format:
+	"$(ASM_FORMAT)" -i $(ASM_SOURCES)
+	"$(GOFMT)" -w $(GO_FORMAT_DIRS)
+
+format-check:
+	@status=0; \
+	"$(ASM_FORMAT)" --dry-run --Werror $(ASM_SOURCES) || status=1; \
+	files=$$("$(GOFMT)" -l $(GO_FORMAT_DIRS)) || status=1; \
+	if [ -n "$$files" ]; then printf 'Needs gofmt:\n%s\n' "$$files"; status=1; fi; \
+	exit $$status
 
 shell:
 	@$(DOCKER_RUN) -it "$(IMAGE)" /bin/sh

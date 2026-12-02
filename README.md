@@ -26,6 +26,18 @@ make -s run 1.2 < day01/test-input.txt
 
 Use `-s` to keep build commands out of stdout. `make clean` removes generated files under `build/`.
 
+## Format source files
+
+Formatting runs locally (no Docker). Install Go for `gofmt` and install the pinned `asm-format` revision with Cargo:
+
+```sh
+cargo install --locked --git https://github.com/llvm-z80/asm-format.git --rev ac1717a4393b1638460ba452bf152c1cbf75c265 --bin asm-format
+make format        # Format Go and RISC-V assembly in place
+make format-check  # Report unformatted files without changing them
+```
+
+RISC-V `.s` and `.inc` files use the GNU assembler style in `.asm-format`.
+
 ## Execution times
 
 Run `make time` to build both parts for all 12 days, measure each implemented part 100 times sequentially, and refresh the table below. Use `make time RUNS=10` for a shorter run.
