@@ -3,8 +3,7 @@
 .section .text
 .globl _start
 _start:
-    call read_numbers
-    call count_numbers
+    call read_counts
     call multiply_top_three
     call print_number
     call exit_success
