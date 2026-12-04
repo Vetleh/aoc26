@@ -50,6 +50,11 @@ table=$(
         input=$day/input.txt
         [[ -f $input ]] || input=/dev/null
         printf '| %s' "$day"
+        # Native Chisel simulations include elaboration and C++ compilation.
+        if [[ $day == day03 ]]; then
+            printf ' | — | — | — | — | — | — |\n'
+            continue
+        fi
         for part in 1 2; do
             program=$day/part$part
             select_puzzle "$program"

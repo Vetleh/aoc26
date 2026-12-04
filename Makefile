@@ -3,17 +3,20 @@ PROGRAM ?= hello
 RUNS ?= 100
 GOFMT ?= gofmt
 ASM_FORMAT ?= asm-format
+CARGO ?= cargo
 export RUNS
 
 DAYS := 1 2 3 4 5 6 7 8 9 10 11 12
 day_dir = day$(if $(filter 10 11 12,$(1)),,0)$(1)
 DAY_DIRS := $(foreach day,$(DAYS),$(call day_dir,$(day)))
 SELECTORS := $(foreach day,$(DAYS),$(day).1 $(day).2)
-TIME_PROGRAMS := $(foreach day,$(DAY_DIRS),build/$(day)/part1 build/$(day)/part2)
+TIME_PROGRAMS := $(foreach day,$(filter-out day03,$(DAY_DIRS)),build/$(day)/part1 build/$(day)/part2)
 ASM_SOURCES := $(foreach dir,$(DAY_DIRS),$(wildcard $(dir)/*.s $(dir)/*.inc))
 DAY02_SHARED_DIR := day02/internal/colors
 GO_FORMAT_DIRS := day02/part1 day02/part2 $(DAY02_SHARED_DIR)
-TASKS := all toolchain run time shell clean format format-check
+RUST_MANIFEST := day04/Cargo.toml
+RUST_TARGET := build/rust-day04
+TASKS := all toolchain run time shell clean format format-check chisel-demo
 RUN_PROGRAM := $(PROGRAM)
 
 # Make treats the second word in `make run 1.1` as a goal, not an argument.
@@ -32,6 +35,10 @@ ifneq ($(filter run,$(MAKECMDGOALS)),)
   endif
 endif
 
+CHISEL_PART := $(patsubst day03/part%,%,$(filter day03/part1 day03/part2,$(RUN_PROGRAM)))
+CHISEL_SBT = cd day03/chisel && bash sbtw
+CHISEL_RUN = export AOC_ROOT="$(CURDIR)" AOC_INPUT="$(INPUT)" AOC_WAVES="$(WAVES)" AOC_MAX_CYCLES="$(MAX_CYCLES)"; $(CHISEL_SBT) -error
+
 DOCKER_RUN = docker run --rm --pull=never --network=none \
 	--user "$$(id -u):$$(id -g)" \
 	--mount "type=bind,source=$(CURDIR),target=/work" --workdir /work
@@ -40,7 +47,12 @@ DOCKER_RUN = docker run --rm --pull=never --network=none \
 .DELETE_ON_ERROR:
 .SECONDARY:
 
+ifneq ($(CHISEL_PART),)
+all:
+	@$(CHISEL_SBT) compile
+else
 all: build/$(PROGRAM)
+endif
 
 ifneq ($(selector),)
 $(selector): run
@@ -59,6 +71,12 @@ build/day02/part1 build/day02/part2: build/day02/%: day02/%/main.go day02/% day0
 	mkdir -p "$(@D)"
 	$(DOCKER_RUN) --env CGO_ENABLED=0 --env GOCACHE=/work/build/go-cache "$(IMAGE)" go -C day02 build -o "/work/$@" "./$*"
 
+build/day04/part1 build/day04/part2: build/day04/%: day04/src/bin/%.rs day04/src/lib.rs $(RUST_MANIFEST) day04/Cargo.lock Makefile
+	mkdir -p "$(@D)"
+	$(DOCKER_RUN) --env CARGO_HOME=/tmp/cargo "$(IMAGE)" cargo build --release --locked --offline \
+		--manifest-path "$(RUST_MANIFEST)" --target-dir "$(RUST_TARGET)" --bin "$(@F)"
+	cp "$(RUST_TARGET)/release/$(@F)" "$@"
+
 build/%.o: %.s Makefile
 	mkdir -p "$(@D)"
 	$(DOCKER_RUN) "$(IMAGE)" riscv64-linux-gnu-as -march=rv64gc -mabi=lp64d -o "$@" "$<"
@@ -66,8 +84,16 @@ build/%.o: %.s Makefile
 build/%: build/%.o Makefile
 	$(DOCKER_RUN) "$(IMAGE)" riscv64-linux-gnu-ld -static -o "$@" "$<"
 
+ifneq ($(CHISEL_PART),)
+run:
+	@$(CHISEL_RUN) "runMain aoc.Day03Main $(CHISEL_PART)"
+else
 run: build/$(RUN_PROGRAM)
 	@$(DOCKER_RUN) -i "$(IMAGE)" bash scripts/puzzle.sh "$(RUN_PROGRAM)"
+endif
+
+chisel-demo:
+	@$(CHISEL_RUN) "runMain aoc.Day03Main demo"
 
 time: $(TIME_PROGRAMS)
 	@$(DOCKER_RUN) --env RUNS "$(IMAGE)" bash scripts/time.sh $(DAY_DIRS)
@@ -75,12 +101,14 @@ time: $(TIME_PROGRAMS)
 format:
 	"$(ASM_FORMAT)" -i $(ASM_SOURCES)
 	"$(GOFMT)" -w $(GO_FORMAT_DIRS)
+	"$(CARGO)" fmt --manifest-path "$(RUST_MANIFEST)"
 
 format-check:
 	@status=0; \
 	"$(ASM_FORMAT)" --dry-run --Werror $(ASM_SOURCES) || status=1; \
 	files=$$("$(GOFMT)" -l $(GO_FORMAT_DIRS)) || status=1; \
 	if [ -n "$$files" ]; then printf 'Needs gofmt:\n%s\n' "$$files"; status=1; fi; \
+	"$(CARGO)" fmt --manifest-path "$(RUST_MANIFEST)" --check || status=1; \
 	exit $$status
 
 shell:

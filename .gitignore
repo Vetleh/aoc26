@@ -1,1 +1,10 @@
 /build/
+/day03/input.txt
+/day03/chisel/**/target/
+/day03/chisel/build/
+/day03/chisel/.bsp/
+/day03/chisel/.metals/
+/day03/chisel/.bloop/
+/day03/chisel/**/metals.sbt
+/day04/input.txt
+/day04/target/

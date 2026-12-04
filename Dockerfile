@@ -1,6 +1,6 @@
 FROM golang:1.26-bookworm AS go-toolchain
 
-FROM debian:bookworm-slim
+FROM rust:1.96-slim-bookworm
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends binutils-riscv64-linux-gnu qemu-user time \

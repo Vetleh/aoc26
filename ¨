@@ -1,0 +1,93 @@
+package aoc
+
+import chisel3._
+import chisel3.simulator.PeekPokeAPI.TestableData
+
+object Part1 {
+  val implemented = true // Set to true once the RTL is ready.
+}
+
+class Part1 extends PuzzleModule {
+  val width: Int = 8
+  val x = RegInit(0.U(8.W)) 
+  val y = RegInit(0.U(8.W))
+  val lastByte = RegInit(0.U(8.W))
+  val done = RegInit(false.B)
+  val address = RegInit(0.U(8.W))
+  val isRead = RegInit(false.B)
+  val currCorner = RegInit(false.B)
+  val currCornerAddress = RegInit(0.U(8.W))
+  val cornerToCompare = RegInit(16.U(8.W))
+  val cornerFound = RegInit(false.B)
+
+  val xCornerLook = RegInit(16.U(8.W))
+  val xCornerFound = RegInit(false.B)
+  val yCornerLook = RegInit(16.U(8.W))
+  val yCornerFound = RegInit(false.B)
+ 
+  io.in.ready := !done
+  io.answer.valid := done
+  io.answer.bits := lastByte
+  
+  val mem = SyncReadMem(1024, Vec(2, UInt(width.W)))
+
+  when(io.in.fire) {
+    when(io.in.bits.end) {
+      isRead := true.B
+    }.otherwise {
+      when(io.in.bits.data === 35.U){
+        mem.write(address, VecInit(x,y))
+        address := address + 16.U
+        lastByte := address
+
+      }
+      x := x + 1.U
+      when(io.in.bits.data === 10.U){
+        x := 0.U
+        y := y + 1.U
+      }
+    }
+  }
+
+  when(isRead) {
+    // go through the saved addresses and compare it to all others, if any x1 - x2 = y1 - y2
+    // check for the other corners
+    // Only look for left corners so it dosent double count (none negative numbers so x1 - x2 > 0)
+    // Also, a single one can be in multiple squares, but dosent have to be checked after it is
+    // iterated on
+    val pair = mem.read(currCornerAddress, isRead)
+    val compPair = mem.read(cornerToCompare, isRead)
+
+    val readValid = RegNext(isRead, false.B)
+
+    when(readValid) {
+      when(cornerFound){
+          // find corner in y dir
+          when(!yCornerFound){
+            // these two reads can be merged
+            val yPair = mem.read(yCornerLook, cornerFound)
+            //check that x and y match
+            when((pair(1) === yPair(1)) && (compPair(0) === yPair(0))){
+              yCornerFound := true.B
+            }
+          }
+          
+          // find corner in x dir
+          when(!xCornerFound){
+
+            val xPair = mem.read(xCornerLook, cornerFound)
+            // check that x and y match
+            when((pair(0) === xPair(0)) && (compPair(1) === xPair(1))){
+              yCornerFound := true.B
+            }
+
+          }
+      }.elsewhen(pair(0) - compPair(0) === pair(1) - compPair(1)){
+        lastByte := compPair(0)
+        cornerFound := true.B
+      }.otherwise {
+        cornerToCompare := cornerToCompare + 16.U
+      }
+    }   
+  }
+}
