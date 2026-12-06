@@ -57,7 +57,7 @@ table=$(
         fi
         for part in 1 2; do
             program=$day/part$part
-            select_puzzle "$program"
+            select_puzzle "$program" "$input"
             if grep -Exq '(#|//) BENCHMARK: skip' "$puzzle_source"; then
                 printf ' | — | — | —'
                 continue

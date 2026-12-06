@@ -8,6 +8,11 @@ select_puzzle() {
         puzzle_source=$program/main.go
     elif [[ -f $rust_source ]]; then
         puzzle_source=$rust_source
+    elif [[ -f $program.c ]]; then
+        puzzle_source=$program.c
+        if [[ -n ${2:-} ]]; then
+            puzzle_command+=("$2")
+        fi
     else
         puzzle_source=$program.s
         puzzle_command=(qemu-riscv64 "./build/$program")
@@ -16,6 +21,6 @@ select_puzzle() {
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
     set -euo pipefail
-    select_puzzle "$1"
+    select_puzzle "$1" "${2:-}"
     exec "${puzzle_command[@]}"
 fi

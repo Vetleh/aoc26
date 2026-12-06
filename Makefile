@@ -4,6 +4,9 @@ RUNS ?= 100
 GOFMT ?= gofmt
 ASM_FORMAT ?= asm-format
 CARGO ?= cargo
+CLANG_FORMAT ?= clang-format
+SCALAFMT ?= scalafmt
+SHFMT ?= shfmt
 export RUNS
 
 DAYS := 1 2 3 4 5 6 7 8 9 10 11 12
@@ -12,6 +15,9 @@ DAY_DIRS := $(foreach day,$(DAYS),$(call day_dir,$(day)))
 SELECTORS := $(foreach day,$(DAYS),$(day).1 $(day).2)
 TIME_PROGRAMS := $(foreach day,$(filter-out day03,$(DAY_DIRS)),build/$(day)/part1 build/$(day)/part2)
 ASM_SOURCES := $(foreach dir,$(DAY_DIRS),$(wildcard $(dir)/*.s $(dir)/*.inc))
+C_FORMAT_SOURCES := $(foreach dir,$(DAY_DIRS) utilities,$(wildcard $(dir)/*.c $(dir)/*.h))
+SCALA_FORMAT_SOURCES := day03/chisel/src $(filter-out %/metals.sbt,$(wildcard day03/chisel/*.sbt day03/chisel/project/*.sbt day03/chisel/project/*.scala))
+SHELL_FORMAT_SOURCES := $(wildcard scripts/*.sh) day03/chisel/sbtw
 DAY02_SHARED_DIR := day02/internal/colors
 GO_FORMAT_DIRS := day02/part1 day02/part2 $(DAY02_SHARED_DIR)
 RUST_MANIFEST := day04/Cargo.toml
@@ -77,6 +83,10 @@ build/day04/part1 build/day04/part2: build/day04/%: day04/src/bin/%.rs day04/src
 		--manifest-path "$(RUST_MANIFEST)" --target-dir "$(RUST_TARGET)" --bin "$(@F)"
 	cp "$(RUST_TARGET)/release/$(@F)" "$@"
 
+build/day05/part1 build/day05/part2: build/day05/%: day05/%.c utilities/file_utils.c utilities/file_utils.h Makefile
+	mkdir -p "$(@D)"
+	$(DOCKER_RUN) "$(IMAGE)" cc -std=c17 -O2 -Wall -Wextra -Wpedantic "$<" utilities/file_utils.c -o "$@" -lm
+
 build/%.o: %.s Makefile
 	mkdir -p "$(@D)"
 	$(DOCKER_RUN) "$(IMAGE)" riscv64-linux-gnu-as -march=rv64gc -mabi=lp64d -o "$@" "$<"
@@ -89,7 +99,7 @@ run:
 	@$(CHISEL_RUN) "runMain aoc.Day03Main $(CHISEL_PART)"
 else
 run: build/$(RUN_PROGRAM)
-	@$(DOCKER_RUN) -i "$(IMAGE)" bash scripts/puzzle.sh "$(RUN_PROGRAM)"
+	@$(DOCKER_RUN) -i "$(IMAGE)" bash scripts/puzzle.sh "$(RUN_PROGRAM)" "$(INPUT)"
 endif
 
 chisel-demo:
@@ -102,6 +112,9 @@ format:
 	"$(ASM_FORMAT)" -i $(ASM_SOURCES)
 	"$(GOFMT)" -w $(GO_FORMAT_DIRS)
 	"$(CARGO)" fmt --manifest-path "$(RUST_MANIFEST)"
+	"$(CLANG_FORMAT)" -i $(C_FORMAT_SOURCES)
+	"$(SCALAFMT)" --config .scalafmt.conf $(SCALA_FORMAT_SOURCES)
+	"$(SHFMT)" -w $(SHELL_FORMAT_SOURCES)
 
 format-check:
 	@status=0; \
@@ -109,6 +122,9 @@ format-check:
 	files=$$("$(GOFMT)" -l $(GO_FORMAT_DIRS)) || status=1; \
 	if [ -n "$$files" ]; then printf 'Needs gofmt:\n%s\n' "$$files"; status=1; fi; \
 	"$(CARGO)" fmt --manifest-path "$(RUST_MANIFEST)" --check || status=1; \
+	"$(CLANG_FORMAT)" --dry-run --Werror $(C_FORMAT_SOURCES) || status=1; \
+	"$(SCALAFMT)" --config .scalafmt.conf --test $(SCALA_FORMAT_SOURCES) || status=1; \
+	"$(SHFMT)" -l $(SHELL_FORMAT_SOURCES) || status=1; \
 	exit $$status
 
 shell:
