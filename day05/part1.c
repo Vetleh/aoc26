@@ -1,4 +1,3 @@
-// BENCHMARK: skip
 #include "../utilities/file_utils.h"
 #include <assert.h>
 #include <ctype.h>
@@ -155,5 +154,5 @@ int main(int argc, char **argv) {
     free(seen);
     free(matrix);
     assert(tot_sum == 17952);
-    return 1;
+    return 0;
 }
