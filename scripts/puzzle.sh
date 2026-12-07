@@ -8,6 +8,12 @@ select_puzzle() {
         puzzle_source=$program/main.go
     elif [[ -f $rust_source ]]; then
         puzzle_source=$rust_source
+    elif [[ -f $program/${program##*/}.csproj ]]; then
+        puzzle_source=$program/Program.cs
+        puzzle_command=(dotnet "./build/dotnet/$program/${program##*/}.dll")
+        if [[ -n ${2:-} ]]; then
+            puzzle_command+=("$2")
+        fi
     elif [[ -f $program.c ]]; then
         puzzle_source=$program.c
         if [[ -n ${2:-} ]]; then

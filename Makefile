@@ -1,5 +1,4 @@
 IMAGE ?= aoc26-riscv
-PROGRAM ?= hello
 RUNS ?= 100
 GOFMT ?= gofmt
 ASM_FORMAT ?= asm-format
@@ -13,7 +12,8 @@ DAYS := 1 2 3 4 5 6 7 8 9 10 11 12
 day_dir = day$(if $(filter 10 11 12,$(1)),,0)$(1)
 DAY_DIRS := $(foreach day,$(DAYS),$(call day_dir,$(day)))
 SELECTORS := $(foreach day,$(DAYS),$(day).1 $(day).2)
-TIME_PROGRAMS := $(foreach day,$(filter-out day03,$(DAY_DIRS)),build/$(day)/part1 build/$(day)/part2)
+program_target = $(if $(filter day06/%,$(1)),build/dotnet/$(1)/$(notdir $(1)).dll,build/$(1))
+TIME_PROGRAMS := $(foreach day,$(filter-out day03,$(DAY_DIRS)),$(call program_target,$(day)/part1) $(call program_target,$(day)/part2))
 ASM_SOURCES := $(foreach dir,$(DAY_DIRS),$(wildcard $(dir)/*.s $(dir)/*.inc))
 C_FORMAT_SOURCES := $(foreach dir,$(DAY_DIRS) utilities,$(wildcard $(dir)/*.c $(dir)/*.h))
 SCALA_FORMAT_SOURCES := day03/chisel/src $(filter-out %/metals.sbt,$(wildcard day03/chisel/*.sbt day03/chisel/project/*.sbt day03/chisel/project/*.scala))
@@ -57,7 +57,7 @@ ifneq ($(CHISEL_PART),)
 all:
 	@$(CHISEL_SBT) compile
 else
-all: build/$(PROGRAM)
+all: $(if $(strip $(PROGRAM)),$(call program_target,$(PROGRAM)),$(TIME_PROGRAMS))
 endif
 
 ifneq ($(selector),)
@@ -87,6 +87,14 @@ build/day05/part1 build/day05/part2: build/day05/%: day05/%.c utilities/file_uti
 	mkdir -p "$(@D)"
 	$(DOCKER_RUN) "$(IMAGE)" cc -std=c17 -O2 -Wall -Wextra -Wpedantic "$<" utilities/file_utils.c -o "$@" -lm
 
+build/dotnet/day06/part1/part1.dll: day06/part1/part1.csproj $(wildcard day06/part1/*.cs)
+build/dotnet/day06/part2/part2.dll: day06/part2/part2.csproj $(wildcard day06/part2/*.cs)
+# Docker's numeric host UID may have no passwd entry for .NET's NuGet mutex.
+build/dotnet/day06/part1/part1.dll build/dotnet/day06/part2/part2.dll: Makefile Dockerfile
+	$(DOCKER_RUN) "$(IMAGE)" bash -c 'home=$$(mktemp -d) && export DOTNET_CLI_HOME="$$home" XDG_DATA_HOME="$$home" XDG_RUNTIME_DIR="$$home" && exec "$$@"' bash \
+		dotnet build "day06/$(notdir $(@D))/$(notdir $(@D)).csproj" \
+		--configuration Release --nologo --artifacts-path /work/build/dotnet/day06/artifacts --output "/work/$(@D)"
+
 build/%.o: %.s Makefile
 	mkdir -p "$(@D)"
 	$(DOCKER_RUN) "$(IMAGE)" riscv64-linux-gnu-as -march=rv64gc -mabi=lp64d -o "$@" "$<"
@@ -97,9 +105,12 @@ build/%: build/%.o Makefile
 ifneq ($(CHISEL_PART),)
 run:
 	@$(CHISEL_RUN) "runMain aoc.Day03Main $(CHISEL_PART)"
-else
-run: build/$(RUN_PROGRAM)
+else ifneq ($(strip $(RUN_PROGRAM)),)
+run: $(call program_target,$(RUN_PROGRAM))
 	@$(DOCKER_RUN) -i "$(IMAGE)" bash scripts/puzzle.sh "$(RUN_PROGRAM)" "$(INPUT)"
+else
+run:
+	@printf '%s\n' 'Usage: make run DAY.PART (e.g. make run 1.1). To benchmark, use make time.' >&2
 endif
 
 chisel-demo:
