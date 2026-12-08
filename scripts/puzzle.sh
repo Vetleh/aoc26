@@ -4,7 +4,19 @@
 select_puzzle() {
     local program=$1 rust_source=${1%/*}/src/bin/${1##*/}.rs
     puzzle_command=("./build/$program")
-    if [[ -f $program/main.go ]]; then
+    if [[ -f $program.py ]]; then
+        puzzle_source=$program.py
+        puzzle_command=(python3 -B "$puzzle_source")
+        if [[ -n ${2:-} ]]; then
+            puzzle_command+=("$2")
+        fi
+    elif [[ -f $program.ts ]]; then
+        puzzle_source=$program.ts
+        puzzle_command=(node "$puzzle_source")
+        if [[ -n ${2:-} ]]; then
+            puzzle_command+=("$2")
+        fi
+    elif [[ -f $program/main.go ]]; then
         puzzle_source=$program/main.go
     elif [[ -f $rust_source ]]; then
         puzzle_source=$rust_source

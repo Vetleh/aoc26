@@ -73,8 +73,7 @@ try
     // https://cp-algorithms.com/geometry/manhattan-distance.html#rotating-the-points-and-chebyshev-distance
     int FindProjection(int ySign)
     {
-        // The right corner gives the same projection + distance for every anchor.
-        var corner = corners
+        var (Id, Offsets) = corners
             .Select(id =>
                 (
                     Id: id,
@@ -86,7 +85,7 @@ try
             )
             .Single(c => c.Offsets.Length == 1);
 
-        return corner.Offsets[0] - FindLengthTo2026(nodes, corner.Id);
+        return Offsets[0] - FindLengthTo2026(nodes, Id);
     }
     // Find sum of 2026 coordinates
     int sum = FindProjection(1);
