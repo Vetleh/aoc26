@@ -16,6 +16,12 @@ select_puzzle() {
         if [[ -n ${2:-} ]]; then
             puzzle_command+=("$2")
         fi
+    elif [[ -f $program.sh ]]; then
+        puzzle_source=$program.sh
+        puzzle_command=(bash "$puzzle_source")
+        if [[ -n ${2:-} ]]; then
+            puzzle_command+=("$2")
+        fi
     elif [[ -f $program/main.go ]]; then
         puzzle_source=$program/main.go
     elif [[ -f $rust_source ]]; then
